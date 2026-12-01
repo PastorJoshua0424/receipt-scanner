@@ -30,7 +30,7 @@
     folder: CHURCH.folder,
     sub: 'monthname',
     format: 'pdf',
-    cats: 'Groceries, Fuel, Meals, Office, Travel, Utilities, Medical, Home, Other',
+    cats: '',                    // none by default; add your own in Settings
     depFolder: CHURCH.depFolder,
     depSub: 'monthname',
     accounts: 'Checking, Savings',
@@ -38,6 +38,7 @@
   // Defaults from earlier versions, replaced by the church setup on first load of this version
   // unless they were changed by hand.
   const OLD_DEFAULTS = { clientId: '', tenant: '', folder: 'Receipts', depFolder: 'Deposits', sub: 'month', depSub: 'month' };
+  const OLD_CATS = 'Groceries, Fuel, Meals, Office, Travel, Utilities, Medical, Home, Other';
   function loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem('rs.settings') || '{}');
@@ -49,6 +50,8 @@
         localStorage.setItem('rs.church', '1');
         localStorage.setItem('rs.settings', JSON.stringify(saved));
       }
+      // The old built-in category list is dropped (lists edited by hand are kept).
+      if (saved.cats === OLD_CATS) delete saved.cats;
       return { ...DEFAULTS, ...saved };
     } catch { return { ...DEFAULTS }; }
   }
@@ -71,7 +74,7 @@
     $('scanLabel').textContent = isDeposit() ? 'Scan deposit slip' : 'Scan receipt';
     $('lMerchant').textContent = isDeposit() ? 'Memo (optional, saved inside the PDF)' : 'Store';
     $('fMerchant').placeholder = isDeposit() ? 'e.g. Rent from tenant, check #1042' : 'e.g. Home Depot';
-    $('catWrap').hidden = isDeposit();
+    $('catWrap').hidden = isDeposit() || !hasCategories();
     $('acctWrap').hidden = !isDeposit();
     renderPages();
   }
@@ -301,11 +304,15 @@
     return String(s).replace(/[\\/:*?"<>|#%~&{}]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|\.+$/g, '');
   }
 
+  const hasCategories = () => settings.cats.split(',').some((c) => c.trim());
+
   function baseName() {
-    const date = $('fDate').value || today();
+    // Month-day-year, e.g. 11-28-2026 (file names can't contain slashes).
+    const [yy, mm, dd] = ($('fDate').value || today()).split('-');
+    const date = `${mm}-${dd}-${yy}`;
     const amt = $('fAmount').value.replace(/[^0-9.,]/g, '');
-    // Receipts:      "Store - date - amount"         e.g. Walmart - 2026-11-28 - 8.71
-    // Deposit slips: "Deposit Slip - date - amount"  e.g. Deposit Slip - 2026-11-30 - 1520.00
+    // Receipts:      "Store - date - amount"         e.g. Walmart - 11-28-2026 - 8.71
+    // Deposit slips: "Deposit Slip - date - amount"  e.g. Deposit Slip - 11-30-2026 - 1520.00
     // (The deposit's account and memo are stored inside the PDF instead.)
     if (isDeposit()) return ['Deposit Slip', date, amt].filter(Boolean).join(' - ');
     const merchant = cleanName($('fMerchant').value) || 'Receipt';
@@ -371,7 +378,7 @@
         title: name,
         subject: isDeposit()
           ? ['Deposit slip', $('fAccount').value, $('fMerchant').value.trim()].filter(Boolean).join(': ')
-          : 'Receipt: ' + $('fCategory').value,
+          : ['Receipt', $('fCategory').value].filter(Boolean).join(': '),
         creator: 'Receipt Scanner',
       });
       return [{ name: name + '.pdf', blob: doc.output('blob'), type: 'application/pdf' }];
@@ -568,17 +575,19 @@
   function hideStatus() { $('status').hidden = true; }
 
   // ---------- Settings dialog ----------
-  function fillSelect(sel, list) {
+  function fillSelect(sel, list, blankLabel) {
     const cur = sel.value;
     sel.innerHTML = '';
+    if (blankLabel) { const o = document.createElement('option'); o.value = ''; o.textContent = blankLabel; sel.append(o); }
     list.split(',').map((s) => s.trim()).filter(Boolean).forEach((c) => {
       const o = document.createElement('option'); o.value = o.textContent = c; sel.append(o);
     });
     if (cur && [...sel.options].some((o) => o.value === cur)) sel.value = cur;
   }
   function fillCategories() {
-    fillSelect($('fCategory'), settings.cats);
+    fillSelect($('fCategory'), settings.cats, '(none)');
     fillSelect($('fAccount'), settings.accounts);
+    $('catWrap').hidden = isDeposit() || !hasCategories();
   }
 
   function syncModeFields() {
@@ -617,7 +626,7 @@
       folder: $('sFolder').value.trim().replace(/^\/+|\/+$/g, '') || 'Receipts',
       sub: $('sSub').value,
       format: $('sFormat').value,
-      cats: $('sCats').value || DEFAULTS.cats,
+      cats: $('sCats').value.trim(),
       depFolder: $('sDepFolder').value.trim().replace(/^\/+|\/+$/g, '') || 'Deposits',
       depSub: $('sDepSub').value,
       accounts: $('sAccounts').value || DEFAULTS.accounts,
