@@ -357,8 +357,12 @@
       const { jsPDF } = window.jspdf;
       let doc = null;
       for (const c of rendered) {
-        const w = 595; // A4 width in points; height follows the photo's aspect ratio
-        const h = Math.round(w * c.height / c.width);
+        // Size each page like the real paper so it opens at a natural size (72 pt = 1 inch):
+        // tall and narrow = a receipt (~3.25" wide), wide = a deposit slip or check (6" wide),
+        // anything else = a letter-size sheet (8.5" wide). Height follows the photo.
+        const ratio = c.height / c.width;
+        const w = ratio >= 1.6 ? 234 : ratio < 1.1 ? 432 : 612;
+        const h = Math.round(w * ratio);
         const orient = h >= w ? 'p' : 'l';
         if (!doc) doc = new jsPDF({ unit: 'pt', format: [w, h], orientation: orient, compress: true });
         else doc.addPage([w, h], orient);
@@ -661,10 +665,10 @@
   $('cameraInput').addEventListener('change', (e) => { const f = e.target.files; addFiles([...f], true); e.target.value = ''; });
   $('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
   $('fFilter').addEventListener('change', () => {
-    try { localStorage.setItem('rs.filter', $('fFilter').value); } catch { }
+    try { localStorage.setItem('rs.look', $('fFilter').value); } catch { }
     renderPages();
   });
-  try { const f = localStorage.getItem('rs.filter'); if (f) $('fFilter').value = f; } catch { }
+  try { const f = localStorage.getItem('rs.look'); if (f) $('fFilter').value = f; } catch { }
   ['fDate', 'fAmount', 'fMerchant', 'fCategory', 'fAccount'].forEach((id) => $(id).addEventListener('input', updateDest));
   $('saveBtn').addEventListener('click', save);
   $('discardBtn').addEventListener('click', () => { if (confirm('Discard this scan?')) resetForm(); });
