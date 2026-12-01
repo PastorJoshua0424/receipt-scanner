@@ -69,7 +69,7 @@
     $('tReceipt').setAttribute('aria-checked', String(!isDeposit()));
     $('tDeposit').setAttribute('aria-checked', String(isDeposit()));
     $('scanLabel').textContent = isDeposit() ? 'Scan deposit slip' : 'Scan receipt';
-    $('lMerchant').textContent = isDeposit() ? 'Memo (optional)' : 'Merchant';
+    $('lMerchant').textContent = isDeposit() ? 'Memo (optional, saved inside the PDF)' : 'Store';
     $('fMerchant').placeholder = isDeposit() ? 'e.g. Rent from tenant, check #1042' : 'e.g. Home Depot';
     $('catWrap').hidden = isDeposit();
     $('acctWrap').hidden = !isDeposit();
@@ -304,13 +304,12 @@
   function baseName() {
     const date = $('fDate').value || today();
     const amt = $('fAmount').value.replace(/[^0-9.,]/g, '');
-    if (isDeposit()) {
-      const acct = cleanName($('fAccount').value);
-      const memo = cleanName($('fMerchant').value);
-      return [date, 'Deposit', acct, memo, amt].filter(Boolean).join(' - ');
-    }
+    // Receipts:      "Store - date - amount"         e.g. Walmart - 2026-11-28 - 8.71
+    // Deposit slips: "Deposit Slip - date - amount"  e.g. Deposit Slip - 2026-11-30 - 1520.00
+    // (The deposit's account and memo are stored inside the PDF instead.)
+    if (isDeposit()) return ['Deposit Slip', date, amt].filter(Boolean).join(' - ');
     const merchant = cleanName($('fMerchant').value) || 'Receipt';
-    return [date, merchant, amt].filter(Boolean).join(' - ');
+    return [merchant, date, amt].filter(Boolean).join(' - ');
   }
 
   function folderPath() {
@@ -370,7 +369,9 @@
       }
       doc.setProperties({
         title: name,
-        subject: isDeposit() ? 'Deposit slip: ' + $('fAccount').value : 'Receipt: ' + $('fCategory').value,
+        subject: isDeposit()
+          ? ['Deposit slip', $('fAccount').value, $('fMerchant').value.trim()].filter(Boolean).join(': ')
+          : 'Receipt: ' + $('fCategory').value,
         creator: 'Receipt Scanner',
       });
       return [{ name: name + '.pdf', blob: doc.output('blob'), type: 'application/pdf' }];

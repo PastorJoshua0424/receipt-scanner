@@ -1,13 +1,13 @@
 # Receipt Scanner → OneDrive
 
-A small web app for your phone. Take photos of a receipt, add the date, merchant and amount, and tap **Save to OneDrive**. It creates a file like
+A small web app for your phone. Take photos of a receipt, add the store, date and amount, and tap **Save to OneDrive**. It creates a file like
 
 ```
-OneDrive/Receipts/2026/December/2026-12-01 - Corner Market - 10.73.pdf
+OneDrive/Receipts/2026/December/Corner Market - 2026-12-01 - 10.73.pdf
 ```
 
-- **Bank deposit slips** too: switch to *🏦 Deposit slip* at the top. Deposit slips go to their own folder (default `Deposits`) and are named by date, bank account, memo and amount:
-  `OneDrive/Deposits/2026/December/2026-12-01 - Deposit - Business Checking 1234 - Rent - Unit 2 - 1250.00.pdf`
+- **Bank deposit slips** too: switch to *🏦 Deposit slip* at the top. Deposit slips go to their own folder (default `Deposits`) and are named *Deposit Slip - date - amount* (the account and memo are saved inside the PDF):
+  `OneDrive/Deposits/2026/December/Deposit Slip - 2026-12-01 - 1250.00.pdf`
   You can add the deposited checks and the bank's receipt as extra pages in the same PDF. Set up your account names, the deposit folder, and how deposits are sorted (year, year/month or **by account**) in ⚙ Settings → *Deposit slips*.
 - Long receipts can have several photos, which become a multi-page PDF (or separate JPEGs, if you prefer).
 - Crop screen with automatic edge detection and straightening, plus optional *Clean scan* and *black & white* looks for faded print. PDFs open at real size: receipts about 3¼" wide, deposit slips 6" wide.
@@ -77,7 +77,7 @@ Before an app can save directly to OneDrive, Microsoft requires a free "app regi
    - **Deposit slips:** `Compassion Church/Church Finances/Deposit Slips`. Set **Sub-folders** to *By year/month name*.
 6. Tap **Save**.
 
-Receipts now go to `…/Receipts/2026/December/2026-12-01 - Home Depot - 84.12.pdf`. A new month or year folder is created automatically the first time it's needed. Folders shown with 🔗 in Browse are shortcuts to shared church libraries; saving into them works.
+Receipts now go to `…/Receipts/2026/December/Home Depot - 2026-12-01 - 84.12.pdf`. A new month or year folder is created automatically the first time it's needed. Folders shown with 🔗 in Browse are shortcuts to shared church libraries; saving into them works.
 
 ---
 
@@ -86,7 +86,7 @@ Receipts now go to `…/Receipts/2026/December/2026-12-01 - Home Depot - 84.12.p
 2. The crop screen opens with the corners already placed on the receipt. Drag any corner to adjust it (a magnifier shows where your finger is), then tap **Done**. Photos taken at an angle are straightened automatically. Tap a page, or its ✂ button, to crop it again later.
 3. For a long receipt, tap **Scan receipt** again to add more pages.
 4. Under **Look**, *Photo* (the default) keeps the natural photo. *Clean scan* removes shadows and darkens faded print, and *High-contrast black & white* is for very faded receipts. The app remembers your choice.
-5. Fill in the date, merchant and amount (all optional; they're used to name the file), then pick a category.
+5. Fill in the store, date and amount (all optional; they're used to name the file), then pick a category.
 6. Tap **Save to OneDrive**. A link to each saved file appears under *Saved this session*.
 
 ## Files
