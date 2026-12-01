@@ -66,6 +66,8 @@ Before an app can save directly to OneDrive, Microsoft requires a free "app regi
 *Personal outlook.com OneDrive instead?* Choose *Accounts in any organizational directory and personal Microsoft accounts* in step 2, skip step 5, and leave the tenant ID blank in the app.
 
 ### 3. Connect the app (direct OneDrive only)
+> **Compassion Church:** the Client ID, tenant ID and both church folders are already built into the app. Just open it and tap **Sign in with Microsoft**. The steps below are for any other setup.
+
 1. Open the app on your phone and tap ⚙ **Settings**.
 2. Set **Where to save** to *Directly into a OneDrive folder*.
 3. Paste the **Client ID** and the **Directory (tenant) ID**, then tap **Save**.

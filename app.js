@@ -14,23 +14,40 @@
   const $ = (id) => document.getElementById(id);
 
   // ---------- Settings ----------
+  // Compassion Church's app registration (public identifiers, not secrets: sign-in only
+  // works from this site's address and only for accounts in the church's directory).
+  const CHURCH = {
+    clientId: '1876fc7c-4253-44d0-85b8-96ff4cbd17d0',
+    tenant: 'dc8237ab-8ac9-494f-a239-0003ceef5a11',
+    folder: 'Compassion Church/Church Finances/Receipts',
+    depFolder: 'Compassion Church/Church Finances/Deposit Slips',
+  };
   const DEFAULTS = {
-    mode: 'phone',               // 'phone' = share/save on the device, 'onedrive' = upload directly
-    clientId: '',
-    tenant: '',
-    folder: 'Receipts',
+    mode: 'onedrive',            // 'phone' = share/save on the device, 'onedrive' = upload directly
+    clientId: CHURCH.clientId,
+    tenant: CHURCH.tenant,
+    folder: CHURCH.folder,
     sub: 'monthname',
     format: 'pdf',
     cats: 'Groceries, Fuel, Meals, Office, Travel, Utilities, Medical, Home, Other',
-    depFolder: 'Deposits',
+    depFolder: CHURCH.depFolder,
     depSub: 'monthname',
     accounts: 'Checking, Savings',
   };
+  // Defaults from earlier versions, replaced by the church setup on first load of this version
+  // unless they were changed by hand.
+  const OLD_DEFAULTS = { clientId: '', tenant: '', folder: 'Receipts', depFolder: 'Deposits', sub: 'month', depSub: 'month' };
   function loadSettings() {
     try {
       const saved = JSON.parse(localStorage.getItem('rs.settings') || '{}');
       // Anyone who set up OneDrive before save modes existed keeps direct upload.
       if (!saved.mode && saved.clientId) saved.mode = 'onedrive';
+      if (localStorage.getItem('rs.church') !== '1') {
+        for (const [k, v] of Object.entries(OLD_DEFAULTS)) if (saved[k] === v) delete saved[k];
+        if (!saved.clientId) delete saved.mode;     // never connected: switch to direct OneDrive
+        localStorage.setItem('rs.church', '1');
+        localStorage.setItem('rs.settings', JSON.stringify(saved));
+      }
       return { ...DEFAULTS, ...saved };
     } catch { return { ...DEFAULTS }; }
   }
