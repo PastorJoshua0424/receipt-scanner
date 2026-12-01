@@ -8,8 +8,9 @@
   const SCOPES = ['Files.ReadWrite.All', 'User.Read'];
   const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
     'August', 'September', 'October', 'November', 'December'];
-  const MAX_EDGE = 2200;          // longest side, in pixels, of each stored page
-  const JPEG_QUALITY = 0.82;
+  const MAX_EDGE = 3200;          // longest side, in pixels, of each stored photo
+  const OUTPUT_EDGE = 3000;       // longest side of each saved page (after cropping)
+  const JPEG_QUALITY = 0.85;
 
   const $ = (id) => document.getElementById(id);
 
@@ -154,20 +155,33 @@
   }
 
   // ---------- Pages (captured images) ----------
-  // Each page: { canvas: HTMLCanvasElement (original, downscaled), rotation: 0|90|180|270 }
+  // Each page: {
+  //   canvas:   the photo (EXIF-corrected, longest side <= MAX_EDGE), never modified
+  //   rotation: 0|90|180|270, applied before cropping
+  //   quad:     crop corners [tl,tr,br,bl] as fractions of the *rotated* photo (null = whole photo)
+  //   auto:     automatically detected corners, same coordinates (null = none found)
+  // }
   let pages = [];
 
-  async function addFiles(fileList) {
+  async function addFiles(fileList, fromCamera) {
     const files = [...fileList];
     if (!files.length) return;
     showStatus('busy', 'Processing photo' + (files.length > 1 ? 's' : '') + '…');
+    const added = [];
     try {
-      for (const f of files) pages.push({ canvas: await fileToCanvas(f), rotation: 0 });
+      for (const f of files) {
+        const canvas = await fileToCanvas(f);
+        const auto = Imaging.detectQuad(canvas);
+        const page = { canvas, rotation: 0, quad: auto, auto };
+        pages.push(page); added.push(page);
+      }
       hideStatus();
     } catch (e) {
       showStatus('err', 'Could not read that image: ' + e.message);
     }
     renderPages();
+    // A fresh camera shot goes straight to the crop screen, like a scanner app.
+    if (fromCamera && added.length === 1) await cropPage(added[0]);
   }
 
   async function fileToCanvas(file) {
@@ -194,69 +208,64 @@
     return c;
   }
 
-  // Produce the final canvas for a page: applies rotation and optional enhancement.
-  function renderPage(page, enhance) {
-    const { canvas: src, rotation } = page;
-    const swap = rotation % 180 !== 0;
-    const out = document.createElement('canvas');
-    out.width = swap ? src.height : src.width;
-    out.height = swap ? src.width : src.height;
-    const ctx = out.getContext('2d');
-    ctx.translate(out.width / 2, out.height / 2);
-    ctx.rotate(rotation * Math.PI / 180);
-    ctx.drawImage(src, -src.width / 2, -src.height / 2);
-    if (enhance) enhanceCanvas(out);
-    return out;
+  // The photo with the page's rotation applied (cached, since rotating a big photo is slow).
+  function rotated(page) {
+    if (!page._rot || page._rot.deg !== page.rotation) {
+      page._rot = { deg: page.rotation, canvas: Imaging.rotate(page.canvas, page.rotation) };
+    }
+    return page._rot.canvas;
   }
 
-  // Grayscale + auto-levels + contrast curve: makes faded thermal receipts legible.
-  function enhanceCanvas(c) {
-    const ctx = c.getContext('2d');
-    const img = ctx.getImageData(0, 0, c.width, c.height);
-    const d = img.data;
-    const n = d.length / 4;
-    const gray = new Uint8ClampedArray(n);
-    const hist = new Uint32Array(256);
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      const g = (d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114) | 0;
-      gray[j] = g; hist[g]++;
-    }
-    // Black and white points at the 1% / 60% percentiles: receipts are mostly paper,
-    // so anything brighter than the median-ish tone becomes clean white.
-    const pct = (p) => { let acc = 0, t = n * p; for (let v = 0; v < 256; v++) { acc += hist[v]; if (acc >= t) return v; } return 255; };
-    const lo = pct(0.01);
-    const hi = Math.max(lo + 30, pct(0.60));
-    const lut = new Uint8ClampedArray(256);
-    for (let v = 0; v < 256; v++) {
-      let x = (v - lo) / (hi - lo);
-      x = Math.min(1, Math.max(0, x));
-      x = x * x * (3 - 2 * x);          // smoothstep for extra contrast
-      lut[v] = Math.round(x * 255);
-    }
-    for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-      const v = lut[gray[j]];
-      d[i] = d[i + 1] = d[i + 2] = v;
-    }
-    ctx.putImageData(img, 0, 0);
+  function rotatePage(page, deg) {
+    page.rotation = (page.rotation + deg) % 360;
+    page.quad = Imaging.rotateQuad(page.quad, deg);
+    page.auto = Imaging.rotateQuad(page.auto, deg);
+    renderPages();
   }
+
+  async function cropPage(page) {
+    const q = await Cropper.open(rotated(page), page.quad, page.auto);
+    if (q) { page.quad = q; renderPages(); }
+  }
+
+  // Produce the final image for a page: rotate, crop/straighten, then apply the look.
+  //   maxEdge limits the output size (small for thumbnails, large for the saved file).
+  function renderPage(page, filter, maxEdge) {
+    let src = rotated(page);
+    if (maxEdge < Math.max(src.width, src.height) / 1.5) src = Imaging.scaled(src, maxEdge * 1.5);
+    const out = Imaging.warp(src, page.quad, maxEdge);
+    // warp() may return its input untouched; never filter the cached original in place.
+    let c = out;
+    if (out === page.canvas || out === (page._rot && page._rot.canvas)) {
+      c = document.createElement('canvas');
+      c.width = out.width; c.height = out.height;
+      c.getContext('2d').drawImage(out, 0, 0);
+    }
+    if (filter === 'scan' || filter === 'bw') Imaging.cleanUp(c, filter);
+    return c;
+  }
+
+  const currentFilter = () => $('fFilter').value;
 
   function renderPages() {
     const wrap = $('pages');
     wrap.innerHTML = '';
-    const enhance = $('fEnhance').checked;
+    const filter = currentFilter();
     pages.forEach((p, i) => {
-      const thumb = renderPage(p, enhance);
+      const thumb = renderPage(p, filter, 500);
       const el = document.createElement('div');
       el.className = 'page';
       const img = document.createElement('img');
-      img.alt = 'Page ' + (i + 1);
-      img.src = scaledDataUrl(thumb, 400);
+      img.alt = 'Page ' + (i + 1) + '. Tap to crop.';
+      img.src = scaledDataUrl(thumb, 500);
+      img.onclick = () => cropPage(p);
       el.append(img);
       const num = document.createElement('span'); num.className = 'num'; num.textContent = i + 1;
       const tools = document.createElement('div'); tools.className = 'tools';
       tools.append(
-        btn('⟲', 'Rotate left', () => { p.rotation = (p.rotation + 270) % 360; renderPages(); }),
-        btn('⟳', 'Rotate right', () => { p.rotation = (p.rotation + 90) % 360; renderPages(); }),
+        btn('✂', 'Crop', () => cropPage(p)),
+        btn('⟲', 'Rotate left', () => rotatePage(p, 270)),
+        btn('⟳', 'Rotate right', () => rotatePage(p, 90)),
         btn('✕', 'Remove page', () => { pages.splice(i, 1); renderPages(); }),
       );
       el.append(num, tools);
@@ -341,8 +350,8 @@
   }
 
   async function buildFiles() {
-    const enhance = $('fEnhance').checked;
-    const rendered = pages.map((p) => renderPage(p, enhance));
+    const filter = currentFilter();
+    const rendered = pages.map((p) => renderPage(p, filter, OUTPUT_EDGE));
     const name = baseName();
     if (settings.format === 'pdf') {
       const { jsPDF } = window.jspdf;
@@ -649,9 +658,13 @@
   }
 
   // ---------- Wire up ----------
-  $('cameraInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
+  $('cameraInput').addEventListener('change', (e) => { const f = e.target.files; addFiles([...f], true); e.target.value = ''; });
   $('fileInput').addEventListener('change', (e) => { addFiles(e.target.files); e.target.value = ''; });
-  $('fEnhance').addEventListener('change', renderPages);
+  $('fFilter').addEventListener('change', () => {
+    try { localStorage.setItem('rs.filter', $('fFilter').value); } catch { }
+    renderPages();
+  });
+  try { const f = localStorage.getItem('rs.filter'); if (f) $('fFilter').value = f; } catch { }
   ['fDate', 'fAmount', 'fMerchant', 'fCategory', 'fAccount'].forEach((id) => $(id).addEventListener('input', updateDest));
   $('saveBtn').addEventListener('click', save);
   $('discardBtn').addEventListener('click', () => { if (confirm('Discard this scan?')) resetForm(); });

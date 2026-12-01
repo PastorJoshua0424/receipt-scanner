@@ -54,11 +54,11 @@ button:disabled { opacity: .5; cursor: default; }
 .seg button[aria-checked="true"] { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
 dialog h3 { font-size: .95rem; margin: 18px 0 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .hint {color: var(--muted); font-size: .85rem; margin: 8px 0; }
-.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; margin-top: 12px; }
+.pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; margin-top: 12px; }
 .page { position: relative; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; aspect-ratio: 3/4; }
 .page img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .page .tools { position: absolute; inset: auto 0 0 0; display: flex; justify-content: space-between; background: rgba(0,0,0,.55); }
-.page .tools button { background: none; color: #fff; padding: 6px 10px; font-size: 1rem; }
+.page .tools button { flex: 1; background: none; color: #fff; padding: 8px 0; font-size: 1rem; }
 .page .num { position: absolute; top: 4px; left: 6px; font-size: .75rem; background: rgba(0,0,0,.55); color: #fff; padding: 1px 6px; border-radius: 10px; }
 .status { padding: 12px 14px; border-radius: 10px; font-size: .95rem; }
 .status.ok { background: color-mix(in srgb, var(--ok) 15%, transparent); color: var(--ok); }
@@ -67,6 +67,25 @@ dialog h3 { font-size: .95rem; margin: 18px 0 8px; padding-top: 12px; border-top
 #recent { margin: 0; padding-left: 18px; font-size: .9rem; }
 #recent a { color: var(--accent); word-break: break-all; }
 dialog { border: 0; border-radius: 14px; padding: 18px; width: min(520px, calc(100vw - 32px)); background: var(--card); color: var(--text); }
+.page img { cursor: pointer; }
+dialog.crop {
+  width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0;
+  border-radius: 0; background: #111; color: #fff;
+}
+dialog.crop[open] { display: flex; flex-direction: column; }
+.crop-top { padding: calc(12px + env(safe-area-inset-top)) 16px 8px; text-align: center; font-size: .95rem; color: #ddd; }
+.crop-stage { flex: 1; position: relative; min-height: 0; touch-action: none; }
+.crop-stage canvas { position: absolute; inset: 0; touch-action: none; }
+.crop-stage .loupe {
+  display: none; inset: auto; border-radius: 50%; border: 3px solid #fff;
+  box-shadow: 0 4px 16px rgba(0,0,0,.6); pointer-events: none;
+}
+.crop-bar {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  padding: 10px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.crop-bar button { padding: 12px 4px; font-size: .95rem; }
+.crop-bar button.secondary { color: #9cc9ff; border-color: #3a4450; }
 dialog::backdrop { background: rgba(0,0,0,.5); }
 .browser { border: 1px solid var(--border); border-radius: 8px; max-height: 240px; overflow: auto; margin: -4px 0 10px; }
 .browser div { padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; }

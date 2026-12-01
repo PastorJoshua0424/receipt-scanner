@@ -54,7 +54,13 @@
     <label id="catWrap">Category
       <select id="fCategory"></select>
     </label>
-    <label class="check"><input id="fEnhance" type="checkbox" checked> Enhance for readability (black &amp; white)</label>
+    <label>Look
+      <select id="fFilter">
+        <option value="scan">Clean scan (recommended)</option>
+        <option value="bw">High-contrast black &amp; white</option>
+        <option value="color">Original photo</option>
+      </select>
+    </label>
     <p class="hint"><span id="destLabel">Saves to:</span> <b id="destPreview"></b></p>
     <button id="saveBtn" class="big-btn primary">Save to OneDrive</button>
     <button id="discardBtn" class="secondary full">Discard</button>
@@ -149,6 +155,8 @@
 
 <script src="vendor/msal-browser.min.js"></script>
 <script src="vendor/jspdf.umd.min.js"></script>
+<script src="imaging.js"></script>
+<script src="cropper.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

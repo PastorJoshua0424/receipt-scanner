@@ -10,7 +10,7 @@ OneDrive/Receipts/2026/December/2026-12-01 - Corner Market - 10.73.pdf
   `OneDrive/Deposits/2026/December/2026-12-01 - Deposit - Business Checking 1234 - Rent - Unit 2 - 1250.00.pdf`
   You can add the deposited checks and the bank's receipt as extra pages in the same PDF. Set up your account names, the deposit folder, and how deposits are sorted (year, year/month or **by account**) in ⚙ Settings → *Deposit slips*.
 - Long receipts can have several photos, which become a multi-page PDF (or separate JPEGs, if you prefer).
-- An "Enhance" option turns faded receipt photos into sharp black-and-white pages.
+- Crop screen with automatic edge detection and straightening, plus a *Clean scan* look that removes shadows and darkens faded print.
 - You can rotate or remove each page before saving.
 - You pick the destination folder, either by typing it or browsing your OneDrive. It can sort receipts into year, year/month or category sub-folders, and creates any folders that don't exist yet.
 - A file with the same name is never overwritten. OneDrive adds a number to the new one instead.
@@ -82,15 +82,19 @@ Receipts now go to `…/Receipts/2026/December/2026-12-01 - Home Depot - 84.12.p
 ---
 
 ## Daily use
-1. Tap **📷 Scan receipt** and take the photo. Fill the frame with the receipt on a contrasting surface.
-2. For a long receipt, tap **Scan receipt** again to add more pages.
-3. Fill in the date, merchant and amount (all optional; they're used to name the file), then pick a category.
-4. Tap **Save to OneDrive**. A link to each saved file appears under *Saved this session*.
+1. Tap **📷 Scan receipt** and take the photo. Lay the receipt flat on a darker surface, so the app can find its edges.
+2. The crop screen opens with the corners already placed on the receipt. Drag any corner to adjust it (a magnifier shows where your finger is), then tap **Done**. Photos taken at an angle are straightened automatically. Tap a page, or its ✂ button, to crop it again later.
+3. For a long receipt, tap **Scan receipt** again to add more pages.
+4. Under **Look**, *Clean scan* (the default) removes shadows and darkens faded print. For very faded receipts, try *High-contrast black & white*, or choose *Original photo* to keep colors.
+5. Fill in the date, merchant and amount (all optional; they're used to name the file), then pick a category.
+6. Tap **Save to OneDrive**. A link to each saved file appears under *Saved this session*.
 
 ## Files
 | File | Purpose |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The app |
+| `imaging.js` | Edge detection, straightening and the scan filter |
+| `cropper.js` | The crop screen |
 | `.nojekyll` | Tells GitHub Pages to publish the files as they are |
 | `sw.js`, `manifest.json`, `icon.svg` | Lets it install to the home screen and open offline |
 | `vendor/msal-browser.min.js` | Microsoft's official sign-in library (v3.30.0) |
