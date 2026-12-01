@@ -3,11 +3,11 @@
 A small web app for your phone. Take photos of a receipt, add the store, date and amount, and tap **Save to OneDrive**. It creates a file like
 
 ```
-OneDrive/Receipts/2026/December/Corner Market - 12-01-2026 - 10.73.pdf
+OneDrive/Receipts/2026/December/Corner Market - 12-01-2026 - $10.73.pdf
 ```
 
 - **Bank deposit slips** too: switch to *🏦 Deposit slip* at the top. Deposit slips go to their own folder (default `Deposits`) and are named *Deposit Slip - date - amount* (the account and memo are saved inside the PDF):
-  `OneDrive/Deposits/2026/December/Deposit Slip - 12-01-2026 - 1250.00.pdf`
+  `OneDrive/Deposits/2026/December/Deposit Slip - 12-01-2026 - $1,250.00.pdf`
   You can add the deposited checks and the bank's receipt as extra pages in the same PDF. Set up your account names, the deposit folder, and how deposits are sorted (year, year/month or **by account**) in ⚙ Settings → *Deposit slips*.
 - Long receipts can have several photos, which become a multi-page PDF (or separate JPEGs, if you prefer).
 - Crop screen with automatic edge detection and straightening, plus optional *Clean scan* and *black & white* looks for faded print. PDFs open at real size: receipts about 3¼" wide, deposit slips 6" wide.
@@ -77,7 +77,7 @@ Before an app can save directly to OneDrive, Microsoft requires a free "app regi
    - **Deposit slips:** `Compassion Church/Church Finances/Deposit Slips`. Set **Sub-folders** to *By year/month name*.
 6. Tap **Save**.
 
-Receipts now go to `…/Receipts/2026/December/Home Depot - 12-01-2026 - 84.12.pdf`. A new month or year folder is created automatically the first time it's needed. Folders shown with 🔗 in Browse are shortcuts to shared church libraries; saving into them works.
+Receipts now go to `…/Receipts/2026/December/Home Depot - 12-01-2026 - $84.12.pdf`. A new month or year folder is created automatically the first time it's needed. Folders shown with 🔗 in Browse are shortcuts to shared church libraries; saving into them works.
 
 ---
 

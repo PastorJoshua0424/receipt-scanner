@@ -1,6 +1,6 @@
 // Caches the app shell so it opens instantly and works as an installed app.
 // Only same-origin GET requests are cached; sign-in and OneDrive calls always go to the network.
-const CACHE = 'receipt-scanner-v9';
+const CACHE = 'receipt-scanner-v10';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'imaging.js', 'cropper.js', 'manifest.json', 'icon.svg',
   'vendor/msal-browser.min.js', 'vendor/jspdf.umd.min.js'];
 

@@ -306,13 +306,20 @@
 
   const hasCategories = () => settings.cats.split(',').some((c) => c.trim());
 
+  // "8.7", "$8.70" or "1520" -> "$8.70" / "$1,520.00"; blank or unreadable -> ''.
+  function formatAmount(text) {
+    const n = Number(String(text).replace(/[^0-9.]/g, ''));
+    if (!/[0-9]/.test(String(text)) || !isFinite(n)) return '';
+    return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   function baseName() {
     // Month-day-year, e.g. 11-28-2026 (file names can't contain slashes).
     const [yy, mm, dd] = ($('fDate').value || today()).split('-');
     const date = `${mm}-${dd}-${yy}`;
-    const amt = $('fAmount').value.replace(/[^0-9.,]/g, '');
-    // Receipts:      "Store - date - amount"         e.g. Walmart - 11-28-2026 - 8.71
-    // Deposit slips: "Deposit Slip - date - amount"  e.g. Deposit Slip - 11-30-2026 - 1520.00
+    const amt = formatAmount($('fAmount').value);
+    // Receipts:      "Store - date - amount"         e.g. Walmart - 11-28-2026 - $8.71
+    // Deposit slips: "Deposit Slip - date - amount"  e.g. Deposit Slip - 11-30-2026 - $1,520.00
     // (The deposit's account and memo are stored inside the PDF instead.)
     if (isDeposit()) return ['Deposit Slip', date, amt].filter(Boolean).join(' - ');
     const merchant = cleanName($('fMerchant').value) || 'Receipt';
