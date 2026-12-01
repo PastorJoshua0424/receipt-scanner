@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6cbd">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Receipts">
+<title>Receipt Scanner</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Receipt Scanner</h1>
+  <button id="settingsBtn" class="icon-btn" aria-label="Settings">⚙</button>
+</header>
+
+<main>
+  <!-- Account -->
+  <section id="accountBar" class="card row">
+    <span id="accountName">Not signed in</span>
+    <button id="signInBtn">Sign in with Microsoft</button>
+    <button id="signOutBtn" class="secondary" hidden>Sign out</button>
+  </section>
+
+  <!-- Scan -->
+  <section class="card">
+    <div class="seg" role="radiogroup" aria-label="Document type">
+      <button type="button" id="tReceipt" role="radio">🧾 Receipt</button>
+      <button type="button" id="tDeposit" role="radio">🏦 Deposit slip</button>
+    </div>
+    <label class="big-btn" for="cameraInput">📷 <span id="scanLabel">Scan receipt</span></label>
+    <input id="cameraInput" type="file" accept="image/*" capture="environment" hidden>
+    <label class="link-btn" for="fileInput">or choose photos from your device</label>
+    <input id="fileInput" type="file" accept="image/*" multiple hidden>
+
+    <div id="pages" class="pages"></div>
+    <p id="pagesHint" class="hint">Each photo becomes a page. Long receipts can use several photos.</p>
+  </section>
+
+  <!-- Details -->
+  <section id="details" class="card" hidden>
+    <div class="grid">
+      <label>Date <input id="fDate" type="date"></label>
+      <label>Amount <input id="fAmount" type="text" inputmode="decimal" placeholder="0.00"></label>
+    </div>
+    <label id="acctWrap" hidden>Bank account
+      <select id="fAccount"></select>
+    </label>
+    <label><span id="lMerchant">Merchant</span> <input id="fMerchant" type="text" placeholder="e.g. Home Depot" autocomplete="off"></label>
+    <label id="catWrap">Category
+      <select id="fCategory"></select>
+    </label>
+    <label class="check"><input id="fEnhance" type="checkbox" checked> Enhance for readability (black &amp; white)</label>
+    <p class="hint"><span id="destLabel">Saves to:</span> <b id="destPreview"></b></p>
+    <button id="saveBtn" class="big-btn primary">Save to OneDrive</button>
+    <button id="discardBtn" class="secondary full">Discard</button>
+  </section>
+
+  <section id="status" class="status" hidden></section>
+
+  <!-- Shown in phone mode when the share menu couldn't open automatically -->
+  <section id="readyCard" class="card" hidden>
+    <p id="readyText" class="hint" style="margin-top:0"></p>
+    <button id="shareBtn" class="big-btn primary">Save / Share file</button>
+    <button id="downloadBtn" class="secondary full">Download instead</button>
+  </section>
+
+  <section id="recentCard" class="card" hidden>
+    <h2>Saved this session</h2>
+    <ul id="recent"></ul>
+  </section>
+</main>
+
+<!-- Settings -->
+<dialog id="settings">
+  <form method="dialog" id="settingsForm">
+    <h2>Settings</h2>
+    <label>Where to save
+      <select id="sMode">
+        <option value="phone">On this phone (Files, Downloads, or share to any app)</option>
+        <option value="onedrive">Directly into a OneDrive folder</option>
+      </select>
+    </label>
+    <p id="phoneHint" class="hint">No account setup needed. When you tap Save, your phone's share menu opens. Choose <b>Save to Files</b>, or pick <b>OneDrive</b> to choose a folder there.</p>
+    <div id="odSettings">
+      <label>Azure app Client ID
+        <input id="sClientId" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
+      </label>
+      <p class="hint">One-time Microsoft setup. See the README for the steps.</p>
+    </div>
+    <h3>Receipts</h3>
+    <label>OneDrive folder
+      <div class="row">
+        <input id="sFolder" type="text" placeholder="Receipts">
+        <button type="button" class="secondary browse-btn" data-target="sFolder">Browse</button>
+      </div>
+    </label>
+    <div id="browser" class="browser" hidden></div>
+    <label>Sub-folders
+      <select id="sSub">
+        <option value="none">None (everything in one folder)</option>
+        <option value="year">By year  (Receipts/2026)</option>
+        <option value="month">By year/month  (Receipts/2026/12)</option>
+        <option value="category">By category  (Receipts/Fuel)</option>
+      </select>
+    </label>
+    <label>File type (receipts and deposit slips)
+      <select id="sFormat">
+        <option value="pdf">PDF (all pages in one file)</option>
+        <option value="jpg">JPEG (one image per page)</option>
+      </select>
+    </label>
+    <label>Categories (comma separated)
+      <input id="sCats" type="text">
+    </label>
+    <h3>Deposit slips</h3>
+    <label>OneDrive folder
+      <div class="row">
+        <input id="sDepFolder" type="text" placeholder="Deposits">
+        <button type="button" class="secondary browse-btn" data-target="sDepFolder">Browse</button>
+      </div>
+    </label>
+    <label>Sub-folders
+      <select id="sDepSub">
+        <option value="none">None (everything in one folder)</option>
+        <option value="year">By year  (Deposits/2026)</option>
+        <option value="month">By year/month  (Deposits/2026/12)</option>
+        <option value="account">By account  (Deposits/Business Checking)</option>
+      </select>
+    </label>
+    <label>Bank accounts (comma separated)
+      <input id="sAccounts" type="text" placeholder="Checking 1234, Savings 5678">
+    </label>
+    <p class="hint">Tip: use a nickname plus the last 4 digits. Avoid full account numbers, because these end up in file names.</p>    <div class="row end">
+      <button value="cancel" class="secondary">Cancel</button>
+      <button id="saveSettings" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="vendor/msal-browser.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
