@@ -3,7 +3,11 @@
   'use strict';
 
   const GRAPH = 'https://graph.microsoft.com/v1.0';
-  const SCOPES = ['Files.ReadWrite', 'User.Read'];
+  // Files.ReadWrite.All (not just Files.ReadWrite) so folders shared with you, and shortcuts to
+  // church/SharePoint libraries in "My files", can be saved into too.
+  const SCOPES = ['Files.ReadWrite.All', 'User.Read'];
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
   const MAX_EDGE = 2200;          // longest side, in pixels, of each stored page
   const JPEG_QUALITY = 0.82;
 
@@ -13,12 +17,13 @@
   const DEFAULTS = {
     mode: 'phone',               // 'phone' = share/save on the device, 'onedrive' = upload directly
     clientId: '',
+    tenant: '',
     folder: 'Receipts',
-    sub: 'month',
+    sub: 'monthname',
     format: 'pdf',
     cats: 'Groceries, Fuel, Meals, Office, Travel, Utilities, Medical, Home, Other',
     depFolder: 'Deposits',
-    depSub: 'month',
+    depSub: 'monthname',
     accounts: 'Checking, Savings',
   };
   function loadSettings() {
@@ -63,7 +68,9 @@
       auth: {
         clientId: settings.clientId,
         // "common" lets both personal (outlook.com / hotmail) and work/school accounts sign in.
-        authority: 'https://login.microsoftonline.com/common',
+        // Blank tenant = any account. A tenant (directory) ID is needed only for apps
+        // registered as "this organization only".
+        authority: 'https://login.microsoftonline.com/' + (settings.tenant || 'common'),
         redirectUri: location.origin + location.pathname,
       },
       cache: { cacheLocation: 'localStorage' },
@@ -288,6 +295,7 @@
     const [y, m] = date.split('-');
     if (sub === 'year') parts.push(y);
     if (sub === 'month') parts.push(y, m);
+    if (sub === 'monthname') parts.push(y, MONTHS[Number(m) - 1]);
     if (sub === 'category') parts.push(cleanName($('fCategory').value) || 'Other');
     if (sub === 'account') parts.push(cleanName($('fAccount').value) || 'Unassigned');
     return parts;
@@ -345,10 +353,51 @@
     return out;
   }
 
+  // ---------- OneDrive locations ----------
+  // A location is { driveId, itemId }, or null for the root of the signed-in user's OneDrive.
+  // Folder paths are walked one step at a time because Graph can't address a path *through*
+  // a shortcut (e.g. a church SharePoint library added to "My files"); each shortcut is
+  // followed to the drive it points at.
+  function itemUrl(loc, segs = []) {
+    const base = loc ? `/drives/${loc.driveId}/items/${loc.itemId}` : '/me/drive/root';
+    return segs.length ? `${base}:/${segs.map(encodeURIComponent).join('/')}:` : base;
+  }
+  function locOf(item) {
+    const r = item.remoteItem;
+    return r ? { driveId: r.parentReference.driveId, itemId: r.id }
+      : { driveId: item.parentReference.driveId, itemId: item.id };
+  }
+  const isFolder = (i) => !!(i.folder || (i.remoteItem && i.remoteItem.folder));
+
+  // Returns { trail: [{ name, loc }], rest: [segments that don't exist yet] }.
+  const resolvedCache = new Map();
+  async function resolvePath(segs) {
+    const key = segs.join('/');
+    if (resolvedCache.has(key)) return resolvedCache.get(key);
+    const trail = [];
+    let loc = null;
+    let i = 0;
+    for (; i < segs.length; i++) {
+      try {
+        const item = await graph(itemUrl(loc, [segs[i]]) + '?$select=id,name,folder,remoteItem,parentReference');
+        loc = locOf(item);
+        trail.push({ name: item.name, loc });
+      } catch (e) {
+        if (e.status === 404) break;
+        throw e;
+      }
+    }
+    const out = { trail, rest: segs.slice(i) };
+    if (!out.rest.length) resolvedCache.set(key, out);
+    return out;
+  }
+
   async function uploadFile(parts, file) {
-    const path = [...parts, file.name].map(encodeURIComponent).join('/');
-    // PUT to a path creates any missing folders; "rename" avoids overwriting a same-named receipt.
-    return graph(`/me/drive/root:/${path}:/content?@microsoft.graph.conflictBehavior=rename`, {
+    // Resolve as much of the path as already exists, then PUT the rest: OneDrive creates any
+    // missing folders (e.g. a new month), and "rename" avoids overwriting a same-named file.
+    const { trail, rest } = await resolvePath(parts);
+    const loc = trail.length ? trail[trail.length - 1].loc : null;
+    return graph(`${itemUrl(loc, [...rest, file.name])}/content?@microsoft.graph.conflictBehavior=rename`, {
       method: 'PUT',
       headers: { 'Content-Type': file.type },
       body: file.blob,
@@ -513,6 +562,7 @@
     $('sMode').value = settings.mode;
     syncModeFields();
     $('sClientId').value = settings.clientId;
+    $('sTenant').value = settings.tenant;
     $('sFolder').value = settings.folder;
     $('sSub').value = settings.sub;
     $('sFormat').value = settings.format;
@@ -528,9 +578,11 @@
     if ($('settings').returnValue !== 'save') return;
     const prevClient = settings.clientId;
     const prevMode = settings.mode;
+    const prevTenant = settings.tenant;
     settings = {
       mode: $('sMode').value,
       clientId: $('sClientId').value.trim(),
+      tenant: $('sTenant').value.trim(),
       folder: $('sFolder').value.trim().replace(/^\/+|\/+$/g, '') || 'Receipts',
       sub: $('sSub').value,
       format: $('sFormat').value,
@@ -542,34 +594,37 @@
     storeSettings(settings);
     fillCategories();
     updateDest();
-    if (settings.clientId !== prevClient || settings.mode !== prevMode) {
+    if (settings.clientId !== prevClient || settings.mode !== prevMode || settings.tenant !== prevTenant) {
       account = null; msalApp = null; await initAuth();
     }
   }
 
   // Simple OneDrive folder browser
   let browseTarget = 'sFolder';
-  async function browse(path) {
+  // trail: [{ name, loc }] from the OneDrive root down to the folder being shown.
+  async function browse(trail) {
     const box = $('browser');
     box.hidden = false;
     box.textContent = 'Loading…';
     try {
-      const enc = path.map(encodeURIComponent).join('/');
-      const url = path.length ? `/me/drive/root:/${enc}:/children` : '/me/drive/root/children';
-      const data = await graph(url + '?$select=name,folder&$top=999');
+      const loc = trail.length ? trail[trail.length - 1].loc : null;
+      const names = trail.map((t) => t.name);
+      const data = await graph(itemUrl(loc) + '/children?$select=id,name,folder,remoteItem,parentReference&$top=999');
       box.innerHTML = '';
       const use = document.createElement('div');
       use.className = 'use';
-      use.textContent = '✓ Use "/' + (path.join('/') || '(OneDrive root)') + '"';
-      use.onclick = () => { $(browseTarget).value = path.join('/'); box.hidden = true; };
+      use.textContent = '✓ Use "/' + (names.join('/') || '(OneDrive root)') + '"';
+      use.onclick = () => { $(browseTarget).value = names.join('/'); box.hidden = true; };
       box.append(use);
-      if (path.length) {
+      if (trail.length) {
         const up = document.createElement('div'); up.className = 'up'; up.textContent = '↑ Up';
-        up.onclick = () => browse(path.slice(0, -1)); box.append(up);
+        up.onclick = () => browse(trail.slice(0, -1)); box.append(up);
       }
-      data.value.filter((i) => i.folder).sort((a, b) => a.name.localeCompare(b.name)).forEach((f) => {
-        const d = document.createElement('div'); d.textContent = '📁 ' + f.name;
-        d.onclick = () => browse([...path, f.name]); box.append(d);
+      data.value.filter(isFolder).sort((a, b) => a.name.localeCompare(b.name)).forEach((f) => {
+        const d = document.createElement('div');
+        d.textContent = (f.remoteItem ? '🔗 ' : '📁 ') + f.name;
+        d.onclick = () => browse([...trail, { name: f.name, loc: locOf(f) }]);
+        box.append(d);
       });
     } catch (e) {
       box.textContent = 'Could not load folders: ' + e.message;
@@ -597,8 +652,9 @@
     // Show the folder list right under the folder field being browsed.
     b.closest('label').after($('browser'));
     if (!account) { $('browser').hidden = false; $('browser').textContent = 'Sign in first to browse folders.'; return; }
+    // Open at the deepest part of the typed folder that exists.
     const start = $(browseTarget).value.split('/').map((s) => s.trim()).filter(Boolean);
-    browse(start).catch(() => browse([]));
+    resolvePath(start).then((r) => browse(r.trail)).catch(() => browse([]));
   }));
 
   fillCategories();

@@ -90,6 +90,9 @@
       <label>Azure app Client ID
         <input id="sClientId" type="text" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" autocomplete="off" spellcheck="false">
       </label>
+      <label>Directory (tenant) ID <span style="font-weight:normal">(optional)</span>
+        <input id="sTenant" type="text" placeholder="Leave blank unless sign-in asks for it" autocomplete="off" spellcheck="false">
+      </label>
       <p class="hint">One-time Microsoft setup. See the README for the steps.</p>
     </div>
     <h3>Receipts</h3>
@@ -104,7 +107,8 @@
       <select id="sSub">
         <option value="none">None (everything in one folder)</option>
         <option value="year">By year  (Receipts/2026)</option>
-        <option value="month">By year/month  (Receipts/2026/12)</option>
+        <option value="monthname">By year/month name  (Receipts/2026/December)</option>
+        <option value="month">By year/month number  (Receipts/2026/12)</option>
         <option value="category">By category  (Receipts/Fuel)</option>
       </select>
     </label>
@@ -128,7 +132,8 @@
       <select id="sDepSub">
         <option value="none">None (everything in one folder)</option>
         <option value="year">By year  (Deposits/2026)</option>
-        <option value="month">By year/month  (Deposits/2026/12)</option>
+        <option value="monthname">By year/month name  (Deposits/2026/December)</option>
+        <option value="month">By year/month number  (Deposits/2026/12)</option>
         <option value="account">By account  (Deposits/Business Checking)</option>
       </select>
     </label>

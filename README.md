@@ -3,11 +3,11 @@
 A small web app for your phone. Take photos of a receipt, add the date, merchant and amount, and tap **Save to OneDrive**. It creates a file like
 
 ```
-OneDrive/Receipts/2026/12/2026-12-01 - Corner Market - 10.73.pdf
+OneDrive/Receipts/2026/December/2026-12-01 - Corner Market - 10.73.pdf
 ```
 
 - **Bank deposit slips** too: switch to *🏦 Deposit slip* at the top. Deposit slips go to their own folder (default `Deposits`) and are named by date, bank account, memo and amount:
-  `OneDrive/Deposits/2026/12/2026-12-01 - Deposit - Business Checking 1234 - Rent - Unit 2 - 1250.00.pdf`
+  `OneDrive/Deposits/2026/December/2026-12-01 - Deposit - Business Checking 1234 - Rent - Unit 2 - 1250.00.pdf`
   You can add the deposited checks and the bank's receipt as extra pages in the same PDF. Set up your account names, the deposit folder, and how deposits are sorted (year, year/month or **by account**) in ⚙ Settings → *Deposit slips*.
 - Long receipts can have several photos, which become a multi-page PDF (or separate JPEGs, if you prefer).
 - An "Enhance" option turns faded receipt photos into sharp black-and-white pages.
@@ -48,23 +48,34 @@ Then open that address on your phone and add it to your home screen:
 **If you're using "Save to phone", you're done.** The rest of this section is only for saving directly into OneDrive.
 
 ### 2. Register the app with Microsoft (direct OneDrive only)
-Before an app is allowed to save directly to your OneDrive, Microsoft requires a free "app registration". This also means only you control access.
-1. Go to **https://entra.microsoft.com** (or portal.azure.com) and sign in with your Microsoft account.
-   If you're asked to create a free Azure account or directory, do so. App registrations cost nothing.
-2. Go to **App registrations → New registration**.
+Before an app can save directly to OneDrive, Microsoft requires a free "app registration". It costs nothing, and only your account can use it.
+
+**Sign in with the same account that owns the OneDrive you save to.** For a church Microsoft 365 account (OneDrive shows as "Name – Compassion Church"), use that work email, not a personal outlook.com address.
+
+1. Go to **https://entra.microsoft.com** and sign in with that account.
+2. In the left menu, open **Applications → App registrations**, then click **+ New registration**.
    - **Name:** `Receipt Scanner`
-   - **Supported account types:** *Accounts in any organizational directory and personal Microsoft accounts*. You need this option for outlook.com and hotmail accounts.
-   - **Redirect URI:** platform **Single-page application (SPA)**, with the address from step 1 (e.g. `https://YOURNAME.github.io/receipt-scanner/`). It has to match exactly, including the trailing slash.
-3. Click **Register**, then copy the **Application (client) ID**.
-4. (Optional, but it saves a prompt) Under **API permissions**, check that **Microsoft Graph → Files.ReadWrite** and **User.Read** (delegated) are listed. If not, add them. You'll be asked to approve them the first time you sign in either way.
+   - **Supported account types:** *Accounts in this organizational directory only* (single tenant).
+   - **Redirect URI:** choose platform **Single-page application (SPA)** and enter `https://pastorjoshua0424.github.io/receipt-scanner/`. It has to match exactly, including the trailing `/`.
+3. Click **Register**. On the page that opens, copy two values:
+   - **Application (client) ID**
+   - **Directory (tenant) ID**
+4. Open **API permissions → + Add a permission → Microsoft Graph → Delegated permissions**. Tick **Files.ReadWrite.All**, then click **Add permissions**. (**User.Read** is already listed.)
+5. If you're an admin of the church's Microsoft 365, click **Grant admin consent for Compassion Church** and confirm. If you're not, the first sign-in may say "Need admin approval"; ask whoever manages the church's Microsoft 365 to do this step.
+
+*Personal outlook.com OneDrive instead?* Choose *Accounts in any organizational directory and personal Microsoft accounts* in step 2, skip step 5, and leave the tenant ID blank in the app.
 
 ### 3. Connect the app (direct OneDrive only)
 1. Open the app on your phone and tap ⚙ **Settings**.
 2. Set **Where to save** to *Directly into a OneDrive folder*.
-3. Paste the **Client ID**, choose your folders (e.g. `Receipts` and `Deposits`), and tap **Save**.
-4. Tap **Sign in with Microsoft**.
+3. Paste the **Client ID** and the **Directory (tenant) ID**, then tap **Save**.
+4. Tap **Sign in with Microsoft** and accept the permissions.
+5. Open ⚙ **Settings** again and set the folders. The easiest way is to tap **Browse** and tap through to the folder, then tap **✓ Use**:
+   - **Receipts:** `Compassion Church/Church Finances/Receipts`. Set **Sub-folders** to *By year/month name*.
+   - **Deposit slips:** `Compassion Church/Church Finances/Deposit Slips`. Set **Sub-folders** to *By year/month name*.
+6. Tap **Save**.
 
-That's it. From now on you just open it, tap **Scan receipt**, and save.
+Receipts now go to `…/Receipts/2026/December/2026-12-01 - Home Depot - 84.12.pdf`. A new month or year folder is created automatically the first time it's needed. Folders shown with 🔗 in Browse are shortcuts to shared church libraries; saving into them works.
 
 ---
 
@@ -78,14 +89,18 @@ That's it. From now on you just open it, tap **Scan receipt**, and save.
 | File | Purpose |
 |---|---|
 | `index.html`, `style.css`, `app.js` | The app |
+| `.nojekyll` | Tells GitHub Pages to publish the files as they are |
 | `sw.js`, `manifest.json`, `icon.svg` | Lets it install to the home screen and open offline |
 | `vendor/msal-browser.min.js` | Microsoft's official sign-in library (v3.30.0) |
 | `vendor/jspdf.umd.min.js` | PDF creation (v2.5.2) |
 
 ## Privacy and permissions
-The app asks for `Files.ReadWrite` (to save files and browse folders) and `User.Read` (to show which account you're signed in with). Your sign-in is kept in your browser's storage on your device. To revoke access at any time, go to https://account.live.com/consent/Manage.
+The app asks for `Files.ReadWrite.All` (to save files and browse folders, including folders shared with you and shortcuts to church libraries) and `User.Read` (to show which account you're signed in with). Your sign-in is kept in your browser's storage on your device. To revoke access, go to https://myapps.microsoft.com (work accounts) or https://account.live.com/consent/Manage (personal accounts).
 
 ## Troubleshooting
 - **"redirect URI mismatch" (AADSTS50011):** the Redirect URI in the app registration must exactly match the address in your browser bar, including `https://` and the trailing `/`.
-- **"unauthorized_client" or "not enabled for consumers":** the registration's *Supported account types* must include personal Microsoft accounts.
+- **"unauthorized_client" or "not enabled for consumers":** you signed in with a personal account, but the app is registered for the church only (or the other way round). Sign in with the account you registered with.
+- **AADSTS50194 / "not configured as a multi-tenant application":** paste the **Directory (tenant) ID** into Settings.
+- **"Need admin approval":** a Microsoft 365 admin must click *Grant admin consent* under API permissions (step 2.5).
+- **"Access denied" when saving:** your account can view that folder but not add files to it. Ask whoever shared it to give you *Edit* access.
 - **Testing on a computer:** run `python3 -m http.server 8080` in this folder, then add `http://localhost:8080/` as a second SPA redirect URI.
